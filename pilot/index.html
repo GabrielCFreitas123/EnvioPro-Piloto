@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Piloto local do EnvioPro para revisar campanhas fictícias e acompanhar retornos persistidos em SQLite.">
+<title>EnvioPro · Piloto local</title><link rel="stylesheet" href="/pilot.css"><script defer src="/pilot.js"></script>
+</head>
+<body>
+<a class="skip" href="#app">Pular para o painel</a>
+<header class="top"><div class="wrap brand"><span><span class="mark" aria-hidden="true">EP</span> EnvioPro</span><span class="tag">Piloto local · sem envio</span></div></header>
+<main class="wrap" id="app">
+<section class="hero" aria-labelledby="hero-title">
+<div><p class="eyebrow">Operação de campanhas</p><h1 id="hero-title">Da lista ao próximo retorno.</h1><p>Prepare uma campanha de consórcio, confira quem pode participar e acompanhe as respostas que pedem ação.</p><a class="jump" href="#operacao">Ir para a simulação <span aria-hidden="true">↓</span></a></div>
+<aside><strong>Ambiente de teste</strong><p>Só contatos fictícios. O piloto guarda o estado em SQLite no seu computador e não envia mensagens.</p><p>Para ver o caso completo, escolha <strong>Imóveis</strong> depois de carregar a lista.</p></aside>
+</section>
+<noscript><p class="alert">Ative o JavaScript para usar o painel local.</p></noscript>
+<section id="operacao" aria-labelledby="operacao-title">
+<div class="section-head"><div><p class="eyebrow">01 · Campanha</p><h2 id="operacao-title">Painel operacional</h2></div><button id="refresh" type="button" class="quiet">Atualizar estado</button></div>
+<dl class="metrics" aria-label="Resumo da campanha"><div><dt>Contatos válidos</dt><dd id="metric-valid">0</dd></div><div><dt>Elegíveis agora</dt><dd id="metric-eligible">0</dd></div><div><dt>Tentativas simuladas</dt><dd id="metric-attempts">0</dd></div><div><dt>Retornos pendentes</dt><dd id="metric-returns">0</dd></div></dl>
+<p id="status" class="feedback" role="status" aria-live="polite" aria-atomic="true">Conectando ao piloto local…</p>
+<div class="work">
+<article class="card" aria-labelledby="list-title"><h3 id="list-title">Lista fictícia</h3><p class="muted">Um endereço válido ainda precisa de autorização.</p><button type="button" class="primary" id="load" disabled>Carregar planilha fictícia</button><div id="contacts" class="contact-list"><p class="muted">A lista aparece aqui depois da importação.</p></div></article>
+<article class="card" aria-labelledby="review-title"><h3 id="review-title">Campanha e respostas</h3><p class="muted">Confira a mensagem e simule a campanha antes de registrar respostas.</p><div class="formrow"><label for="sector">Setor da campanha</label><select id="sector" disabled><option value="">Escolha um setor</option><option>Imóveis</option><option>Veículos</option></select></div>
+<div id="preview" class="preview" hidden><p class="eyebrow">Prévia fictícia</p><p id="preview-subject"></p><p id="preview-body"></p></div>
+<div class="actions"><button id="review" type="button" disabled>Confirmar revisão</button><button id="campaign" class="primary" type="button" disabled>Simular campanha</button><button id="reply" type="button" disabled>Simular respostas</button><button id="unsubscribe" type="button" disabled>Simular descadastro</button><button id="second" type="button" disabled>Simular segunda campanha</button></div></article>
+</div></section>
+<section id="retornos" aria-labelledby="queue-title"><div class="section-head"><div><p class="eyebrow">02 · Acompanhamento</p><h2 id="queue-title">Fila e histórico</h2></div><button id="reset" class="quiet" type="button" disabled>Reiniciar simulação</button></div><div class="work">
+<article class="card" aria-label="Fila de retornos"><h3>Quem precisa de atenção</h3><div class="queue"><h4>Pendentes</h4><ul id="pending"></ul><button id="complete" type="button" disabled>Concluir retorno</button></div><div class="queue done"><h4>Concluídos</h4><ul id="completed"></ul><button id="reopen" type="button" disabled>Reabrir retorno</button></div></article>
+<article class="card" aria-label="Histórico"><h3>Histórico persistido</h3><p class="muted">Atualize a página para conferir: a fila e o histórico continuam no banco local.</p><ol id="history" class="history"></ol></article>
+</div></section>
+<section class="proof card" aria-labelledby="proof-title"><p class="eyebrow">03 · Por trás do painel</p><h2 id="proof-title">O que acontece no código?</h2><div class="proof-parts"><div><h3>Python</h3><p>Carrega a planilha fictícia e aplica as regras de revisão, autorização e resposta.</p></div><div><h3>SQLite</h3><p>Guarda as tentativas, os eventos e os retornos. Repetir uma etapa não cria outra tentativa para o mesmo contato na mesma campanha.</p></div><div><h3>Interface</h3><p>Exibe os motivos de inclusão ou bloqueio e mostra a próxima ação, sem receber dados reais.</p></div></div></section>
+</main>
+<footer class="wrap footer">EnvioPro · piloto local com dados fictícios</footer>
+<dialog id="reset-dialog" aria-labelledby="reset-title"><form method="dialog"><h2 id="reset-title">Reiniciar o exemplo?</h2><p>Isso apaga apenas o estado local desta simulação, incluindo fila e histórico.</p><div class="actions"><button value="cancel" autofocus>Cancelar</button><button value="confirm" type="submit" class="danger">Apagar simulação</button></div></form></dialog>
+</body></html>

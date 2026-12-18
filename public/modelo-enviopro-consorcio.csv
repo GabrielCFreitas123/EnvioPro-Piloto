@@ -1,0 +1,7 @@
+nome;email;interesse;origem_consentimento;data_consentimento
+Ana Exemplo;ana@example.test;Imóveis;formulário fictício;2026-12-01
+Bia Exemplo;bia@example.test;Imóveis;formulário fictício;2026-12-01
+Caio Exemplo;caio@example.test;Imóveis;;
+Dani Exemplo;dani@example.test;Veículos;formulário fictício;2026-12-01
+Ana Repetida;ANA@example.test;Imóveis;formulário fictício;2026-12-01
+Endereço Inválido;invalido;Imóveis;;
