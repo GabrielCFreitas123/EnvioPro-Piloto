@@ -1,5 +1,14 @@
 # EnvioPro
 
+Criei o EnvioPro como projeto individual depois que um amigo que vende consórcios me contou que revisava suas listas à mão. Comecei pela preparação da campanha e explorei, no piloto, como acompanhar quem precisa de retorno.
+
+[**Testar o EnvioPro sem instalar**](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/app/) · Clique em **Carregar caso de exemplo**.
+
+## O que eu fiz e por quê
+
+- **Separei contatos repetidos de inválidos.** Um e-mail repetido não precisa ser corrigido: só deve entrar uma vez. Um e-mail inválido precisa ser revisado. No exemplo, entram **4 contatos válidos**; um repetido e um inválido ficam de fora.
+- **Coloquei a revisão antes de salvar.** Um mesmo modelo produz mensagens diferentes. Alternar a prévia entre Ana e Bia ajuda a conferir se o nome e o conteúdo foram preenchidos para a pessoa certa antes de gravar o rascunho.
+
 | O que você quer ver | Onde abrir |
 | --- | --- |
 | Usar a interface React no navegador, sem instalar | [Abrir o EnvioPro](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/app/) |
@@ -7,11 +16,9 @@
 | Rodar a interface original de revisão e rascunhos | [App web em React e TypeScript](app-web/) |
 | Testar a lógica de campanha e retorno | [Piloto Python + SQLite](#piloto-python--sqlite) |
 
-A cópia pública roda localmente, sem credenciais e sem disparo. O app web preserva a interface original e adapta a persistência de rascunhos para Node.js e SQLite locais. A interface React e o piloto Python são partes separadas, com bancos locais independentes.
+A vitrine online salva rascunhos apenas no navegador. A edição local do app usa Node.js e SQLite; o piloto em Python tem seu próprio banco SQLite e simula respostas e retornos. Nenhuma dessas versões envia e-mails.
 
 ## Piloto Python + SQLite
-
-Um amigo que vende consórcios queria preparar campanhas sem revisar toda a planilha à mão. Comecei o EnvioPro para resolver também o que vem depois da campanha: **identificar quem respondeu e ainda precisa de retorno**.
 
 [Experimentar o exemplo em 60 segundos](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/) · [Ver as regras do piloto](pilot/service.py) · [Ver os testes](pilot/test_pilot.py)
 
