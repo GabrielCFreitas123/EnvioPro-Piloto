@@ -1,6 +1,6 @@
 # EnvioPro
 
-Criei o EnvioPro como projeto individual depois que um amigo que vende consórcios me contou que revisava suas listas à mão. Comecei pela preparação da campanha e explorei, no piloto, como acompanhar quem precisa de retorno.
+Criei o EnvioPro como projeto individual depois que um amigo que vende consórcios comentou que seria útil automatizar o envio de e-mails. Comecei pela preparação da campanha e explorei, no piloto, como acompanhar quem precisa de retorno.
 
 [**Testar o EnvioPro sem instalar**](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/app/) · Clique em **Carregar caso de exemplo**.
 
