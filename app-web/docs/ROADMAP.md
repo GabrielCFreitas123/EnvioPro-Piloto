@@ -12,6 +12,7 @@ O atalho **Roadmap** no topo do aplicativo abre esta mesma lista sem sair do edi
 - Personalizar assunto e mensagem e pré-visualizar a campanha para cada destinatário válido.
 - Salvar e reabrir campanhas como rascunho no banco local.
 - API de rascunhos disponível somente na execução local.
+- Simular um rascunho por setor na edição local, registrar as decisões no SQLite e não duplicar tentativas.
 
 ## Em desenvolvimento
 

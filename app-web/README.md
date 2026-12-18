@@ -30,6 +30,14 @@ Abra `http://127.0.0.1:8787`. O aplicativo cria o banco SQLite local em `.local/
 3. Clique em **Salvar campanha como rascunho**. Recarregue a página e abra o rascunho em **Campanhas salvas**.
 4. Explore a **Fila de atenção** separadamente. Ela organiza contatos editáveis por tipo e prazo na tela; as edições da fila não são gravadas nessa cópia, nem recebem respostas reais.
 
+## Do rascunho à campanha simulada
+
+Na **edição local**, clique em **Carregar caso de exemplo**, revise a mensagem e salve o rascunho. Em **Simular campanha por setor**, selecione esse rascunho e registre a simulação de **Imóveis**. Ana e Bia entram; Caio não deu consentimento fictício; Dani escolheu Veículos.
+
+- A decisão usa somente o catálogo fictício fornecido com o código. Um endereço fora dele não pode participar da simulação.
+- O histórico fica no SQLite. Repetir o mesmo rascunho e setor recupera o registro anterior. No banco, a chave da execução é `(draft_id, sector)`, e a chave de cada decisão também inclui o e-mail.
+- A mesma execução guarda tanto as tentativas simuladas quanto os motivos de exclusão. A vitrine pública continua servindo apenas para preparar rascunhos. As respostas e a fila de retorno do piloto em Python ainda não estão ligadas a este histórico.
+
 ## Por dentro
 
 - **React / TypeScript:** importação, normalização de contatos, editor, revisão e fila experimental.

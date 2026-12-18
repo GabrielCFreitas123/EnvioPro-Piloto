@@ -1,0 +1,81 @@
+import { parseCsv, normalizeContacts } from './contacts.ts';
+
+export const sectors = new Map([
+  ['imoveis', 'Imóveis'],
+  ['veiculos', 'Veículos'],
+]);
+
+export class SimulationError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function exampleCatalog(csv) {
+  const [header, ...rows] = parseCsv(csv);
+  const ix = label => header.indexOf(label);
+  const index = [ix('email'), ix('nome'), ix('interesse'), ix('origem_consentimento'), ix('data_consentimento')];
+  if (index.includes(-1)) throw new Error('A planilha fictícia não tem as colunas esperadas.');
+  const [email, name, sector, source, date] = index;
+  const contacts = normalizeContacts(rows, email, name);
+  const catalog = new Map();
+  for (const [i, c] of contacts.entries()) {
+    if (c.status !== 'Válido' || !c.email.endsWith('@example.test')) continue;
+    const row = rows[i];
+    catalog.set(c.email, {
+      name: c.nome,
+      sector: row[sector],
+      consent: Boolean(row[source]?.trim()) && /^\d{4}-\d{2}-\d{2}$/.test(row[date]?.trim() ?? ''),
+    });
+  }
+  return catalog;
+}
+
+export function createSimulationStore(db, sampleCsv) {
+  const catalog = exampleCatalog(sampleCsv);
+  const findDraft = db.prepare('SELECT contacts FROM campaigns WHERE id = ?');
+  const findRun = db.prepare('SELECT created_at FROM simulated_campaigns WHERE draft_id = ? AND sector = ?');
+  const createRun = db.prepare('INSERT INTO simulated_campaigns VALUES (?, ?, ?)');
+  const findRows = db.prepare('SELECT name, email, decision FROM simulation_decisions WHERE draft_id = ? AND sector = ? ORDER BY name, email');
+  const insertRow = db.prepare('INSERT INTO simulation_decisions VALUES (?, ?, ?, ?, ?)');
+
+  function read(id, sector) {
+    const row = findRun.get(id, sector);
+    return row ? { created_at: row.created_at, decisions: findRows.all(id, sector) } : null;
+  }
+
+  function simulate(id, sector) {
+    if (!sectors.has(sector)) throw new SimulationError(400, 'Escolha um setor da simulação.');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const previous = read(id, sector);
+      if (previous) {
+        db.exec('COMMIT');
+        return { ...previous, reused: true };
+      }
+      const draft = findDraft.get(id);
+      if (!draft) throw new SimulationError(404, 'Rascunho não encontrado.');
+      const draftContacts = JSON.parse(draft.contacts);
+      const unique = [...new Set(draftContacts.map(c => c.email))];
+      if (!unique.length || unique.some(email => !catalog.has(email))) {
+        throw new SimulationError(422, 'Carregue o caso fictício e salve um rascunho antes de simular.');
+      }
+      createRun.run(id, sector, new Date().toISOString());
+      for (const email of unique) {
+        const data = catalog.get(email);
+        const decision = data.sector !== sectors.get(sector) ? 'other_sector'
+          : data.consent ? 'simulated' : 'no_consent';
+        insertRow.run(id, sector, email, data.name, decision);
+      }
+      const result = read(id, sector);
+      db.exec('COMMIT');
+      return { ...result, reused: false };
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  return { read, simulate };
+}

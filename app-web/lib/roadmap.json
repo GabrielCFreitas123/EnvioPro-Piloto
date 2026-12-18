@@ -6,7 +6,8 @@
       "Importar CSV ou XLSX, conferir colunas e separar contatos válidos, repetidos e inválidos.",
       "Personalizar assunto e mensagem e pré-visualizar a campanha para cada destinatário válido.",
       "Salvar e reabrir campanhas como rascunho no banco local.",
-      "API de rascunhos disponível somente na execução local."
+      "API de rascunhos disponível somente na execução local.",
+      "Simular um rascunho por setor na edição local, registrar as decisões no SQLite e não duplicar tentativas."
     ]
   },
   {

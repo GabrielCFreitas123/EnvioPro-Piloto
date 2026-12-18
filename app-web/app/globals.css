@@ -186,3 +186,14 @@ label input:not([type="file"]),label textarea,.mapping [data-slot="select-trigge
 .portfolio-starter p { margin: .35rem 0 0; color: #b5cacd; line-height: 1.5; }
 .portfolio-starter button { min-height: 44px; background: #8de9cc; color: #08222a; }
 .portfolio-starter button:hover { background: #b0f1dc; }
+
+.simulation { margin-top: 1rem; }
+.simulation-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; margin: 1rem 0; }
+.simulation-controls label { display: grid; gap: .3rem; max-width: 100%; font-weight: 650; }
+.simulation-controls select {
+  max-width: min(260px, 100%); min-height: 42px; padding: .4rem .6rem;
+  color: #ecfaf7; background: #0d2634; border: 1px solid #527579; border-radius: .5rem;
+}
+.simulation-history { border-top: 1px solid #345665; margin-top: .9rem; padding-top: .9rem; }
+.simulation-history ul { display: grid; gap: .55rem; padding: 0; list-style: none; }
+.simulation-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; }
