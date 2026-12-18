@@ -1,0 +1,28 @@
+# Roadmap do EnvioPro
+
+[← Voltar à apresentação](../README.md)
+
+O que está pronto, o que vem primeiro e o que ainda precisa de avaliação. Ideias não têm data de entrega.
+
+O atalho **Roadmap** no topo do aplicativo abre esta mesma lista sem sair do editor.
+
+## Entregue
+
+- Importar CSV ou XLSX, conferir colunas e separar contatos válidos, repetidos e inválidos.
+- Personalizar assunto e mensagem e pré-visualizar a campanha para cada destinatário válido.
+- Salvar e reabrir campanhas como rascunho no banco local.
+- API de rascunhos disponível somente na execução local.
+
+## Em desenvolvimento
+
+- Explicar cada descarte na planilha e facilitar a correção.
+- Ligar a fila de atenção aos eventos de uma campanha simulada.
+
+## Proposto
+
+- Avaliar isolamento por conta antes de um piloto hospedado.
+- Envio real não faz parte desta cópia.
+
+## Como atualizar
+
+Edite [a lista de entregas](../lib/roadmap.json) e rode `node scripts/atualizar-roadmap.mjs`. Use “Em desenvolvimento” só quando o trabalho já tiver começado.

@@ -1,10 +1,20 @@
-# EnvioPro · Piloto local
+# EnvioPro
+
+| O que você quer ver | Onde abrir |
+| --- | --- |
+| Ver a ideia em 60 segundos | [Demo no navegador](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/) |
+| Rodar a interface original de revisão e rascunhos | [App web em React e TypeScript](app-web/) |
+| Testar a lógica de campanha e retorno | [Piloto Python + SQLite](#piloto-python--sqlite) |
+
+A cópia pública roda localmente, sem credenciais e sem disparo. O app web preserva a interface original e adapta a persistência de rascunhos para Node.js e SQLite locais. A interface React e o piloto Python são partes separadas, com bancos locais independentes.
+
+## Piloto Python + SQLite
 
 Um amigo que vende consórcios queria preparar campanhas sem revisar toda a planilha à mão. Comecei o EnvioPro para resolver também o que vem depois da campanha: **identificar quem respondeu e ainda precisa de retorno**.
 
 [Experimentar o exemplo em 60 segundos](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/) · [Ver as regras do piloto](pilot/service.py) · [Ver os testes](pilot/test_pilot.py)
 
-> Este é um recorte executável para portfólio. Usa apenas contatos fictícios e não envia e-mails. O aplicativo original continua separado e privado.
+> Este é um recorte executável para portfólio. Usa apenas contatos fictícios e não envia e-mails. A versão de produção não está incluída. O repositório original e seu histórico permanecem privados.
 
 ## Rode no seu computador
 
@@ -58,5 +68,5 @@ A primeira suíte cobre o piloto persistente e a API local. A segunda reproduz a
 ### Próximos passos
 
 - **Entregue:** demo pública e piloto local com fila persistente, histórico e bloqueio por descadastro.
-- **Em desenvolvimento:** protótipo separado do aplicativo, ainda sem integração com este piloto.
+- **Em desenvolvimento:** ligar a fila de atenção do app aos eventos simulados; as duas partes ainda rodam separadamente.
 - **Proposto:** testar a integração no aplicativo privado e, só depois, homologar um envio controlado para contatos que autorizaram.

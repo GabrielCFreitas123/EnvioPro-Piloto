@@ -1,0 +1,47 @@
+# EnvioPro · App web local
+
+Esta pasta contém uma cópia para portfólio da **interface original do EnvioPro em React e TypeScript**, com configuração independente para rodar no próprio computador. O app importa CSV/Excel, valida destinatários, alterna prévias e guarda rascunhos no banco local. Não envia mensagens nem pede credenciais.
+
+[Ver a demo rápida no navegador](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/) · [Ver o piloto Python + SQLite](../README.md) · [Roadmap](docs/ROADMAP.md)
+
+## Rodar
+
+Na pasta `app-web`, com **Node.js 24** e npm:
+
+```sh
+npm ci
+npm test
+npm run build
+npm start
+```
+
+Abra `http://127.0.0.1:8787`. O aplicativo cria o banco SQLite local em `.local/` no primeiro uso. Não é necessário criar conta nem configurar um banco remoto. Use Ctrl+C para encerrar.
+
+## Testar o fluxo
+
+1. Baixe **Exemplo fictício de consórcio** dentro da tela e importe a planilha. O resultado esperado é **4 válidos, 1 repetido e 1 inválido**.
+2. Preencha nome da campanha, assunto e mensagem. Use `{{nome}}` na mensagem e alterne os destinatários na prévia.
+3. Clique em **Salvar campanha como rascunho**. Recarregue a página e abra o rascunho em **Campanhas salvas**.
+4. Explore a **Fila de atenção** separadamente. Ela organiza contatos editáveis por tipo e prazo na tela; as edições da fila não são gravadas nessa cópia, nem recebem respostas reais.
+
+## Por dentro
+
+- **React / TypeScript:** importação, normalização de contatos, editor, revisão e fila experimental.
+- **Node.js / SQLite local:** esquema de rascunhos, validação no servidor e acesso restrito ao ambiente local.
+- **Python / SQLite:** o piloto na raiz usa o importador original e simula respostas e descadastros. É executado à parte; não compartilha o banco deste app.
+
+O repositório privado e seu histórico não foram exportados. Esta versão inclui apenas arquivos revistos, dados fictícios e configuração local. Não é uma instalação de produção. Use as planilhas de exemplo e não inclua contatos reais.
+
+## Fluxograma
+
+```mermaid
+flowchart TD
+    A["Planilha fictícia · CSV ou XLSX"] --> B["React · valida e separa contatos"]
+    B --> C["React · personaliza e pré-visualiza"]
+    C --> D["Node.js · confirma os dados no servidor"]
+    D --> E["SQLite · guarda e reabre o rascunho"]
+    A --> F["Piloto Python · roda à parte e usa o CSV"]
+    F --> G["SQLite do piloto · registra eventos simulados e fila de retorno"]
+```
+
+A prévia no app não depende de e-mail real. O piloto usa a mesma planilha CSV de exemplo, mas a fila do app e os eventos do piloto não estão integrados.
