@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -41,6 +42,11 @@ import {
   personalize,
   type Contact,
 } from '@/lib/contacts';
+import { isExampleAddress, listPortfolioDrafts, savePortfolioDraft } from '@/lib/portfolio-drafts';
+
+const isPortfolio = import.meta.env.MODE === 'portfolio';
+const base = import.meta.env.BASE_URL;
+
 type Campaign = {
   id: string;
   name: string;
@@ -77,6 +83,10 @@ export default function Home() {
     valid.length > 0 && !!subject.trim() && !!body.trim() && !!name.trim();
   async function refresh() {
     try {
+      if (isPortfolio) {
+        setCampaigns(listPortfolioDrafts(window.localStorage));
+        return;
+      }
       const r = await fetch('/api/campaigns', { cache: 'no-store' });
       if (!r.ok) throw Error();
       setCampaigns(await r.json());
@@ -109,21 +119,7 @@ export default function Home() {
           row.slice(0, 100).map((cell) => cell == null ? '' : String(cell)),
         );
       } else throw Error('Use um arquivo CSV ou Excel (.xlsx).');
-      if (matrix.length < 2)
-        throw Error('Inclua um cabeçalho e pelo menos um contato.');
-      if (matrix.length > 1001)
-        throw Error('Use uma planilha com até 1.000 contatos.');
-      const h = matrix[0].map((c, i) => c.trim() || `Coluna ${i + 1}`);
-      const e = h.findIndex((c) => /e.?mail/i.test(c));
-      const n = h.findIndex((c) => /^(nome|name|contato)$/i.test(c));
-      setHeaders(h);
-      setEmailCol(String(e < 0 ? 0 : e));
-      setNameCol(String(n));
-      setRows(matrix.slice(1));
-      setSavedContacts(null);
-      setFilename(f.name);
-      setPage(0);
-      setNotice('Planilha importada. Confira as colunas e os destinatários.');
+      applyMatrix(matrix, f.name);
     } catch (e) {
       setNotice(
         e instanceof Error ? e.message : 'Não foi possível ler o arquivo.',
@@ -133,10 +129,55 @@ export default function Home() {
       if (file.current) file.current.value = '';
     }
   }
+  function applyMatrix(matrix: string[][], label: string) {
+      if (matrix.length < 2)
+        throw Error('Inclua um cabeçalho e pelo menos um contato.');
+      if (matrix.length > 1001)
+        throw Error('Use uma planilha com até 1.000 contatos.');
+      if (isPortfolio && matrix.slice(1).some(row => row.some(cell =>
+        /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(cell.trim()) && !isExampleAddress(cell)
+      ))) throw Error('Use uma planilha fictícia, com endereços como ana@example.test.');
+      const h = matrix[0].map((c, i) => c.trim() || `Coluna ${i + 1}`);
+      const e = h.findIndex((c) => /e.?mail/i.test(c));
+      const n = h.findIndex((c) => /^(nome|name|contato)$/i.test(c));
+      setHeaders(h);
+      setEmailCol(String(e < 0 ? 0 : e));
+      setNameCol(String(n));
+      setRows(matrix.slice(1));
+      setSavedContacts(null);
+      setFilename(label);
+      setPage(0);
+      setNotice('Planilha importada. Confira as colunas e os destinatários.');
+  }
+
+  async function loadExample() {
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch(base + 'modelo-enviopro-consorcio.csv');
+      if (!response.ok) throw new Error('Não foi possível carregar o exemplo.');
+      applyMatrix(parseCsv(await response.text()), 'Exemplo fictício de consórcio');
+      setName('Consórcio · Exemplo de portfólio');
+      setSubject('Olá, {{nome}}! Quer conversar sobre consórcio?');
+      setBody('Oi, {{nome}}! Que tal conversarmos sobre suas dúvidas de consórcio? Esta mensagem é só uma demonstração.');
+      setNotice('Exemplo carregado. Abra “Revisar campanha” para alternar as prévias.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Não foi possível carregar o exemplo.');
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save() {
     setSaveError('');
     setBusy(true);
     try {
+      if (isPortfolio) {
+        savePortfolioDraft(window.localStorage, { name, subject, body, contacts: valid });
+        setNotice('Rascunho salvo neste navegador. Nenhum e-mail foi enviado.');
+        setReview(false);
+        await refresh();
+        return;
+      }
       const r = await fetch('/api/campaigns', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -173,7 +214,7 @@ export default function Home() {
   return (
     <div className="workspace">
       <header className="topbar">
-        <a href="/" className="brand">
+        <a href={base} className="brand">
           <span>
             <Send size={21} />
           </span>
@@ -181,7 +222,7 @@ export default function Home() {
         </a>
         <div className="topbar-actions">
           <RoadmapMenu />
-          <span className="connection">Cópia local · sem envio</span>
+          <span className="connection">{isPortfolio ? 'Vitrine · sem envio' : 'Cópia local · sem envio'}</span>
         </div>
       </header>
       <main>
@@ -198,10 +239,17 @@ export default function Home() {
             <Mail aria-hidden="true" size={24} />
             <div>
               <strong>Modo rascunho</strong>
-              <span>Esta cópia não envia e-mails.</span>
+              <span>{isPortfolio ? 'Use dados fictícios. Nada é enviado.' : 'Esta cópia não envia e-mails.'}</span>
             </div>
           </div>
         </section>
+        {isPortfolio && (
+          <section className="portfolio-starter" aria-label="Começar por um exemplo">
+            <div><strong>Experimente com um caso fictício</strong>
+              <p>Carregue uma campanha de consórcio, revise as prévias e salve o rascunho neste navegador.</p></div>
+            <Button disabled={busy} onClick={() => void loadExample()}>Carregar caso de exemplo</Button>
+          </section>
+        )}
         <AttentionPanel contacts={valid} />
         <ol className="steps" aria-label="Etapas da campanha">
           <li aria-current={!valid.length ? 'step' : undefined}>
@@ -225,7 +273,7 @@ export default function Home() {
               <div>
                 <p className="panel-kicker">CONTATOS</p>
                 <h2>Lista de destinatários</h2>
-                <p>Comece importando sua planilha de contatos.</p>
+                <p>{isPortfolio ? 'Importe apenas uma planilha de teste, sem dados reais.' : 'Comece importando sua planilha de contatos.'}</p>
               </div>
               <FileSpreadsheet size={23} />
             </div>
@@ -259,11 +307,11 @@ export default function Home() {
               hidden
               onChange={(e) => void importFile(e.target.files?.[0])}
             />
-            <a className="download" href="/modelo-contatos.csv" download>
+            <a className="download" href={base + 'modelo-contatos.csv'} download>
               <Download size={15} /> Baixar modelo de planilha
             </a>
             <aside className="consorcio-example" aria-label="Exemplo de consórcio">
-              <a className="download" href="/modelo-enviopro-consorcio.csv" download>
+              <a className="download" href={base + 'modelo-enviopro-consorcio.csv'} download>
                 <Download size={15} /> Baixar exemplo fictício de consórcio
               </a>
               <p>
@@ -464,7 +512,7 @@ export default function Home() {
         </div>
         <section className="panel history">
           <h2>Campanhas salvas</h2>
-          <p className="help">Rascunhos disponíveis para continuar depois.</p>
+          <p className="help">{isPortfolio ? 'Salvos apenas neste navegador, sem conta e sem servidor.' : 'Rascunhos disponíveis para continuar depois.'}</p>
           {campaigns.length ? (
             <div className="campaign-list">
               {campaigns.map((c) => (

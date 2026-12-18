@@ -9,7 +9,8 @@
     "build": "vite build",
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:portfolio": "vite build --mode portfolio --base ./ --outDir dist/portfolio"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",

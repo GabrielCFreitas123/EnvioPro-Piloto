@@ -169,3 +169,20 @@ label input:not([type="file"]),label textarea,.mapping [data-slot="select-trigge
 :where(a,button,input,textarea,select,summary):focus-visible,
 .workspace :is(.download,.upload,.local-note button):focus-visible,
 :is(.roadmap-trigger,.roadmap-close,.preview-picker select):focus-visible {outline:3px solid var(--ep-focus);outline-offset:3px}
+
+.portfolio-starter {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #31605c;
+  border-radius: 1rem;
+  background: #102a36;
+  color: #e0f5ee;
+}
+.portfolio-starter p { margin: .35rem 0 0; color: #b5cacd; line-height: 1.5; }
+.portfolio-starter button { min-height: 44px; background: #8de9cc; color: #08222a; }
+.portfolio-starter button:hover { background: #b0f1dc; }

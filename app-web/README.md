@@ -4,6 +4,12 @@ Esta pasta contém uma cópia para portfólio da **interface original do EnvioPr
 
 [Ver a demo rápida no navegador](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/) · [Ver o piloto Python + SQLite](../README.md) · [Roadmap](docs/ROADMAP.md)
 
+## Experimentar no portfólio
+
+[**Abrir o EnvioPro no navegador**](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/app/) e clicar em **Carregar caso de exemplo**. A interface React é a mesma: importe CSV/Excel de teste, confira duplicados, alterne a prévia por destinatário e salve o rascunho. Na vitrine, os rascunhos ficam no navegador; **não** usam o banco SQLite, não são compartilhados com outros visitantes e não enviam e-mails.
+
+Para gerar a versão estática: `npm ci && npm run build:portfolio`. O resultado fica em `dist/portfolio`; sirva a pasta por HTTP. Já a execução abaixo usa servidor e banco locais.
+
 ## Rodar
 
 Na pasta `app-web`, com **Node.js 24** e npm:

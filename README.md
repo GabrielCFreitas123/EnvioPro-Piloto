@@ -2,6 +2,7 @@
 
 | O que você quer ver | Onde abrir |
 | --- | --- |
+| Usar a interface React no navegador, sem instalar | [Abrir o EnvioPro](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/app/) |
 | Ver a ideia em 60 segundos | [Demo no navegador](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/) |
 | Rodar a interface original de revisão e rascunhos | [App web em React e TypeScript](app-web/) |
 | Testar a lógica de campanha e retorno | [Piloto Python + SQLite](#piloto-python--sqlite) |
