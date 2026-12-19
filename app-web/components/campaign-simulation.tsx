@@ -14,11 +14,13 @@ type Result = {
   decisions: { name: string; email: string; decision: keyof typeof labels }[];
   responses: SimulatedResponse[];
   pending: SimulatedResponse[];
+  opt_outs: { email: string; recorded_at: string }[];
   reused?: boolean;
 };
 
 const labels = {
   simulated: 'Tentativa simulada',
+  opted_out: 'Ficou de fora: descadastro',
   no_consent: 'Ficou de fora: sem consentimento',
   other_sector: 'Ficou de fora: outro setor',
 };
@@ -92,6 +94,26 @@ export function CampaignSimulation({ drafts }: { drafts: { id: string; name: str
     }
   }
 
+  async function recordOptOut(email: string) {
+    if (!path || busy) return;
+    lookup.current?.abort();
+    setBusy(true);
+    setNotice('');
+    try {
+      const params = new URLSearchParams({ contato: email });
+      const response = await fetch(path + '/descadastro?' + params, { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'Falha ao registrar descadastro.');
+      setResult(data);
+      setNotice(data.reused ? 'Descadastro já registrado.'
+        : 'Descadastro registrado. O contato fica fora das próximas campanhas; o histórico foi mantido.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Falha ao registrar descadastro.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="panel simulation" aria-labelledby="simulation-heading">
       <p className="panel-kicker">DO RASCUNHO AO HISTÓRICO</p>
@@ -121,10 +143,14 @@ export function CampaignSimulation({ drafts }: { drafts: { id: string; name: str
             {result.decisions.map(row => (
               <li key={row.email}>
                 <strong>{row.name}</strong><span>{labels[row.decision]}</span>
-                {row.decision === 'simulated' && (
+                {row.decision === 'simulated' && result.opt_outs.some(optOut => optOut.email === row.email) && (
+                  <span>Descadastro registrado</span>
+                )}
+                {row.decision === 'simulated' && !result.opt_outs.some(optOut => optOut.email === row.email) && (
                   <div className="simulation-response-actions" role="group" aria-label={'Simular resposta de ' + row.name}>
                     <Button variant="outline" disabled={busy} onClick={() => void recordResponse(row.email, 'useful')}>Resposta útil</Button>
                     <Button variant="outline" disabled={busy} onClick={() => void recordResponse(row.email, 'automatic')}>Resposta automática</Button>
+                    <Button variant="outline" disabled={busy} onClick={() => void recordOptOut(row.email)}>Simular descadastro</Button>
                   </div>
                 )}
               </li>

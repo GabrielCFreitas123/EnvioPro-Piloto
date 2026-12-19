@@ -37,7 +37,24 @@ export function createSimulationStore(db, sampleCsv) {
   const findDraft = db.prepare('SELECT contacts FROM campaigns WHERE id = ?');
   const findRun = db.prepare('SELECT created_at FROM simulated_campaigns WHERE draft_id = ? AND sector = ?');
   const createRun = db.prepare('INSERT INTO simulated_campaigns VALUES (?, ?, ?)');
-  const findRows = db.prepare('SELECT name, email, decision FROM simulation_decisions WHERE draft_id = ? AND sector = ? ORDER BY name, email');
+  const findRows = db.prepare(`
+    SELECT d.name, d.email,
+      CASE WHEN x.email IS NOT NULL THEN 'opted_out' ELSE d.decision END AS decision
+    FROM simulation_decisions AS d
+    LEFT JOIN simulation_opt_out_exclusions AS x USING (draft_id, sector, email)
+    WHERE d.draft_id = ? AND d.sector = ? ORDER BY d.name, d.email
+  `);
+  const findOptOuts = db.prepare(`
+    SELECT o.email, o.recorded_at FROM simulation_decisions AS d
+    JOIN simulation_opt_outs AS o USING (email)
+    WHERE d.draft_id = ? AND d.sector = ? ORDER BY o.email
+  `);
+  const isOptedOut = db.prepare('SELECT 1 FROM simulation_opt_outs WHERE email = ?');
+  const insertOptOut = db.prepare(`
+    INSERT INTO simulation_opt_outs (email, draft_id, sector, recorded_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT (email) DO NOTHING
+  `);
+  const insertExclusion = db.prepare('INSERT INTO simulation_opt_out_exclusions (draft_id, sector, email) VALUES (?, ?, ?)');
   const insertRow = db.prepare('INSERT INTO simulation_decisions VALUES (?, ?, ?, ?, ?)');
 
   const findResponses = db.prepare(`
@@ -58,11 +75,14 @@ export function createSimulationStore(db, sampleCsv) {
     const row = findRun.get(id, sector);
     if (!row) return null;
     const responses = findResponses.all(id, sector);
+    const optOuts = findOptOuts.all(id, sector);
+    const suppressed = new Set(optOuts.map(row => row.email));
     return {
       created_at: row.created_at,
       decisions: findRows.all(id, sector),
       responses,
-      pending: responses.filter(response => response.kind === 'useful'),
+      opt_outs: optOuts,
+      pending: responses.filter(response => response.kind === 'useful' && !suppressed.has(response.email)),
     };
   }
 
@@ -85,9 +105,12 @@ export function createSimulationStore(db, sampleCsv) {
       createRun.run(id, sector, new Date().toISOString());
       for (const email of unique) {
         const data = catalog.get(email);
-        const decision = data.sector !== sectors.get(sector) ? 'other_sector'
-          : data.consent ? 'simulated' : 'no_consent';
+        const inSector = data.sector === sectors.get(sector);
+        const optedOut = inSector && Boolean(isOptedOut.get(email));
+        const decision = !inSector ? 'other_sector'
+          : data.consent && !optedOut ? 'simulated' : 'no_consent';
         insertRow.run(id, sector, email, data.name, decision);
+        if (optedOut) insertExclusion.run(id, sector, email);
       }
       const result = read(id, sector);
       db.exec('COMMIT');
@@ -107,5 +130,13 @@ export function createSimulationStore(db, sampleCsv) {
     return { ...read(id, sector), reused: changes === 0 };
   }
 
-  return { read, simulate, recordResponse };
+  function recordOptOut(id, sector, email) {
+    if (!sectors.has(sector)) throw new SimulationError(400, 'Escolha um setor da simulação.');
+    if (!findRun.get(id, sector)) throw new SimulationError(404, 'Registre a simulação antes do descadastro.');
+    if (!eligible.get(id, sector, email)) throw new SimulationError(422, 'Só contatos com tentativa simulada podem pedir descadastro.');
+    const { changes } = insertOptOut.run(email, id, sector, new Date().toISOString());
+    return { ...read(id, sector), reused: changes === 0 };
+  }
+
+  return { read, simulate, recordResponse, recordOptOut };
 }

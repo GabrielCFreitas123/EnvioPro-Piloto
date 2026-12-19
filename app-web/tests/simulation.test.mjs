@@ -15,6 +15,7 @@ function open(file=':memory:') {
   db.exec(read('drizzle/0000_flowery_pixie.sql'));
   db.exec(read('drizzle/0001_simulation_history.sql'));
   db.exec(read('drizzle/0002_simulated_responses.sql'));
+  db.exec(read('drizzle/0003_simulated_opt_outs.sql'));
   return { db, store: createSimulationStore(db, sample) };
 }
 
@@ -128,6 +129,78 @@ test('reabrir o SQLite preserva pendência e histórico sem contaminar outro set
       assert.deepEqual(second.store.read('persist', 'imoveis').pending, saved.pending);
       assert.deepEqual(second.store.read('persist', 'imoveis').responses, saved.responses);
       assert.deepEqual(second.store.simulate('persist', 'veiculos').pending, []);
+    } finally { second.db.close(); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('descadastro é único e exclui o contato só de campanhas novas', t => {
+  const { db, store } = open();
+  t.after(() => db.close());
+  draft(db, 'original');
+  const before = store.simulate('original', 'imoveis');
+  const response = store.recordResponse('original', 'imoveis', emails[0], 'useful');
+  assert.equal(response.pending.length, 1);
+
+  const optedOut = store.recordOptOut('original', 'imoveis', emails[0]);
+  assert.equal(optedOut.reused, false);
+  assert.deepEqual(optedOut.responses, response.responses);
+  assert.deepEqual(optedOut.pending, []);
+  assert.deepEqual(optedOut.decisions, before.decisions);
+  const duplicate = store.recordOptOut('original', 'imoveis', emails[0]);
+  assert.equal(duplicate.reused, true);
+  assert.deepEqual(duplicate.opt_outs, optedOut.opt_outs);
+  assert.deepEqual(store.simulate('original', 'imoveis').decisions, before.decisions);
+
+  draft(db, 'later');
+  const next = store.simulate('later', 'imoveis');
+  assert.deepEqual(next.decisions.map(x => [x.email, x.decision]), [
+    [emails[0], 'opted_out'], [emails[1], 'simulated'],
+    [emails[2], 'no_consent'], [emails[3], 'other_sector'],
+  ]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulation_opt_outs').get().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulation_opt_out_exclusions').get().n, 1);
+});
+
+test('só um contato fictício com tentativa simulada pode registrar descadastro', t => {
+  const { db, store } = open();
+  t.after(() => db.close());
+  draft(db, 'opt-out-errors');
+  const args = ['opt-out-errors', 'imoveis'];
+  const statusIs = status => error => error instanceof SimulationError && error.status === status;
+  assert.throws(() => store.recordOptOut(...args, emails[0]), statusIs(404));
+  store.simulate(...args);
+  for (const contact of [emails[2], emails[3], 'outsider@example.test']) {
+    assert.throws(() => store.recordOptOut(...args, contact), statusIs(422));
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulation_opt_outs').get().n, 0);
+});
+
+test('banco anterior migra sem perder respostas; descadastro persiste após reabertura', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enviopro-opt-outs-'));
+  const file = join(dir, 'teste.sqlite3');
+  try {
+    const legacy = new DatabaseSync(file);
+    try {
+      for (const migration of ['0000_flowery_pixie', '0001_simulation_history', '0002_simulated_responses']) {
+        legacy.exec(read('drizzle/' + migration + '.sql'));
+      }
+      draft(legacy, 'legacy');
+      legacy.prepare('INSERT INTO simulated_campaigns VALUES (?, ?, ?)').run('legacy', 'imoveis', '2026-12-18T00:00:00Z');
+      legacy.prepare('INSERT INTO simulation_decisions VALUES (?, ?, ?, ?, ?)').run('legacy', 'imoveis', emails[0], 'Ana', 'simulated');
+      legacy.prepare('INSERT INTO simulation_responses VALUES (?, ?, ?, ?, ?)').run('legacy', 'imoveis', emails[0], 'useful', '2026-12-18T00:01:00Z');
+    } finally { legacy.close(); }
+    const first = open(file);
+    try {
+      assert.equal(first.store.read('legacy', 'imoveis').pending.length, 1);
+      first.store.recordOptOut('legacy', 'imoveis', emails[0]);
+    } finally { first.db.close(); }
+    const second = open(file);
+    try {
+      assert.equal(second.store.read('legacy', 'imoveis').responses.length, 1);
+      assert.equal(second.store.read('legacy', 'imoveis').pending.length, 0);
+      draft(second.db, 'later');
+      assert.equal(second.store.simulate('later', 'imoveis').decisions.find(row => row.email === emails[0]).decision, 'opted_out');
+      assert.deepEqual(second.db.prepare('PRAGMA foreign_key_check').all(), []);
     } finally { second.db.close(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

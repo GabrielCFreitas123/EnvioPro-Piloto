@@ -42,7 +42,13 @@ Na **edição local**, clique em **Carregar caso de exemplo**, revise a mensagem
 
 Na simulação local de **Imóveis**, clique em **Resposta útil** para Ana e **Resposta automática** para Bia. O histórico passa a mostrar as duas respostas, mas só Ana aparece na **Fila de retorno da campanha**. Repetir uma resposta do mesmo tipo ou reiniciar o app conserva o resultado. Contatos sem tentativa simulada não podem responder.
 
-A fila desta campanha é lida do histórico persistido, filtrando apenas respostas úteis. Não existe uma segunda cópia da pendência para ficar fora de sincronia. A fila editável de atenção segue separada; descadastro e recebimento real não fazem parte deste fluxo.
+A fila desta campanha é lida do histórico persistido, filtrando apenas respostas úteis. Não existe uma segunda cópia da pendência para ficar fora de sincronia. A fila editável de atenção segue separada. Não há recebimento real.
+
+## Do descadastro à próxima campanha
+
+Na campanha já simulada, clique em **Simular descadastro** para Ana. A resposta útil e a decisão original continuam no histórico; Ana não recebe mais retorno pendente. Salve **outro rascunho** com os mesmos contatos e simule Imóveis: Ana fica de fora por descadastro, Bia continua elegível. Voltar ao primeiro rascunho não altera as tentativas anteriores.
+
+O SQLite mantém o descadastro por endereço, separado do histórico de cada campanha. Repetir o mesmo descadastro não duplica o registro. O app só aceita o evento para um contato fictício com tentativa simulada.
 
 ## Por dentro
 
@@ -62,7 +68,9 @@ flowchart TD
     D --> E["SQLite · guarda e reabre o rascunho"]
     E --> H["App local · simula campanha por setor"]
     H --> I["SQLite · mantém histórico de respostas"]
-    I --> J["App local · lista só respostas úteis na fila"]
+    I --> J["App local · lista respostas úteis de contatos ativos"]
+    H --> K["SQLite · grava descadastro por endereço"]
+    K --> L["Campanhas futuras excluem o contato"]
     A --> F["Piloto Python · roda à parte e usa o CSV"]
     F --> G["SQLite do piloto · registra eventos simulados e fila de retorno"]
 ```
