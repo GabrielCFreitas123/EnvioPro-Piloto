@@ -36,7 +36,13 @@ Na **edição local**, clique em **Carregar caso de exemplo**, revise a mensagem
 
 - A decisão usa somente o catálogo fictício fornecido com o código. Um endereço fora dele não pode participar da simulação.
 - O histórico fica no SQLite. Repetir o mesmo rascunho e setor recupera o registro anterior. No banco, a chave da execução é `(draft_id, sector)`, e a chave de cada decisão também inclui o e-mail.
-- A mesma execução guarda tanto as tentativas simuladas quanto os motivos de exclusão. A vitrine pública continua servindo apenas para preparar rascunhos. As respostas e a fila de retorno do piloto em Python ainda não estão ligadas a este histórico.
+- A mesma execução guarda tanto as tentativas simuladas quanto os motivos de exclusão. A vitrine pública continua servindo apenas para preparar rascunhos. A simulação do app local permite registrar respostas sem depender do piloto em Python.
+
+## Da resposta à fila de retorno
+
+Na simulação local de **Imóveis**, clique em **Resposta útil** para Ana e **Resposta automática** para Bia. O histórico passa a mostrar as duas respostas, mas só Ana aparece na **Fila de retorno da campanha**. Repetir uma resposta do mesmo tipo ou reiniciar o app conserva o resultado. Contatos sem tentativa simulada não podem responder.
+
+A fila desta campanha é lida do histórico persistido, filtrando apenas respostas úteis. Não existe uma segunda cópia da pendência para ficar fora de sincronia. A fila editável de atenção segue separada; descadastro e recebimento real não fazem parte deste fluxo.
 
 ## Por dentro
 
@@ -54,6 +60,9 @@ flowchart TD
     B --> C["React · personaliza e pré-visualiza"]
     C --> D["Node.js · confirma os dados no servidor"]
     D --> E["SQLite · guarda e reabre o rascunho"]
+    E --> H["App local · simula campanha por setor"]
+    H --> I["SQLite · mantém histórico de respostas"]
+    I --> J["App local · lista só respostas úteis na fila"]
     A --> F["Piloto Python · roda à parte e usa o CSV"]
     F --> G["SQLite do piloto · registra eventos simulados e fila de retorno"]
 ```

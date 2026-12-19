@@ -197,3 +197,9 @@ label input:not([type="file"]),label textarea,.mapping [data-slot="select-trigge
 .simulation-history { border-top: 1px solid #345665; margin-top: .9rem; padding-top: .9rem; }
 .simulation-history ul { display: grid; gap: .55rem; padding: 0; list-style: none; }
 .simulation-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; }
+
+.simulation-response-actions { display: flex; flex-wrap: wrap; gap: .4rem; flex-basis: 100%; }
+.simulation-response-actions button { min-height: 42px; }
+.simulation-response-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: .75rem; margin-top: 1rem; }
+.simulation-response-summary section { background: var(--ep-inset); border: 1px solid var(--border); border-radius: .6rem; padding: .8rem; }
+.simulation-response-summary h3 { margin-top: 0; }

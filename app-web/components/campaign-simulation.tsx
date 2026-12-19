@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
+type ResponseKind = 'useful' | 'automatic';
+type SimulatedResponse = { name: string; email: string; kind: ResponseKind; received_at: string };
+
+const responseLabels = {
+  useful: 'Resposta útil',
+  automatic: 'Resposta automática',
+};
+
 type Result = {
   created_at: string;
   decisions: { name: string; email: string; decision: keyof typeof labels }[];
+  responses: SimulatedResponse[];
+  pending: SimulatedResponse[];
   reused?: boolean;
 };
 
@@ -61,6 +71,27 @@ export function CampaignSimulation({ drafts }: { drafts: { id: string; name: str
     }
   }
 
+  async function recordResponse(email: string, kind: ResponseKind) {
+    if (!path || busy) return;
+    lookup.current?.abort();
+    setBusy(true);
+    setNotice('');
+    try {
+      const params = new URLSearchParams({ contato: email, tipo: kind });
+      const response = await fetch(path + '/respostas?' + params, { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'Falha ao registrar resposta.');
+      setResult(data);
+      setNotice(data.reused ? 'Resposta já registrada. Nenhuma pendência foi duplicada.'
+        : kind === 'useful' ? 'Resposta útil registrada. O contato entrou na fila de retorno.'
+        : 'Resposta automática registrada somente no histórico.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Falha ao registrar resposta.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="panel simulation" aria-labelledby="simulation-heading">
       <p className="panel-kicker">DO RASCUNHO AO HISTÓRICO</p>
@@ -87,8 +118,32 @@ export function CampaignSimulation({ drafts }: { drafts: { id: string; name: str
         <div className="simulation-history" aria-label="Histórico da simulação">
           <h3>{simulated} {simulated === 1 ? 'tentativa simulada' : 'tentativas simuladas'} · {result.decisions.length - simulated} de fora</h3>
           <ul>
-            {result.decisions.map(row => <li key={row.email}><strong>{row.name}</strong><span>{labels[row.decision]}</span></li>)}
+            {result.decisions.map(row => (
+              <li key={row.email}>
+                <strong>{row.name}</strong><span>{labels[row.decision]}</span>
+                {row.decision === 'simulated' && (
+                  <div className="simulation-response-actions" role="group" aria-label={'Simular resposta de ' + row.name}>
+                    <Button variant="outline" disabled={busy} onClick={() => void recordResponse(row.email, 'useful')}>Resposta útil</Button>
+                    <Button variant="outline" disabled={busy} onClick={() => void recordResponse(row.email, 'automatic')}>Resposta automática</Button>
+                  </div>
+                )}
+              </li>
+            ))}
           </ul>
+          <div className="simulation-response-summary">
+            <section aria-labelledby="simulation-pending">
+              <h3 id="simulation-pending">Fila de retorno da campanha ({result.pending.length})</h3>
+              {result.pending.length ? (
+                <ul>{result.pending.map(row => <li key={row.email}><strong>{row.name}</strong><span>Retorno pendente</span></li>)}</ul>
+              ) : <p>Nenhum retorno pendente.</p>}
+            </section>
+            <section aria-labelledby="simulation-responses">
+              <h3 id="simulation-responses">Histórico de respostas ({result.responses.length})</h3>
+              {result.responses.length ? (
+                <ul>{result.responses.map(row => <li key={row.email + ':' + row.kind}><strong>{row.name}</strong><span>{responseLabels[row.kind]}</span></li>)}</ul>
+              ) : <p>Nenhuma resposta simulada.</p>}
+            </section>
+          </div>
         </div>
       )}
     </section>

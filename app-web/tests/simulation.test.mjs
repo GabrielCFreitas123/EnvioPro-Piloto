@@ -14,6 +14,7 @@ function open(file=':memory:') {
   const db = new DatabaseSync(file);
   db.exec(read('drizzle/0000_flowery_pixie.sql'));
   db.exec(read('drizzle/0001_simulation_history.sql'));
+  db.exec(read('drizzle/0002_simulated_responses.sql'));
   return { db, store: createSimulationStore(db, sample) };
 }
 
@@ -76,4 +77,57 @@ test('contatos fora do catálogo, rascunho ausente e setor inválido falham sem 
     assert.throws(() => store.simulate(id, sector), e => e instanceof SimulationError && e.status === status);
   }
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulated_campaigns').get().n, 0);
+});
+
+test('resposta útil cria uma pendência; automática fica só no histórico', t => {
+  const { db, store } = open();
+  t.after(() => db.close());
+  draft(db, 'responses');
+  store.simulate('responses', 'imoveis');
+  const automatic = store.recordResponse('responses', 'imoveis', emails[0], 'automatic');
+  assert.equal(automatic.responses.length, 1);
+  assert.deepEqual(automatic.pending, []);
+  const useful = store.recordResponse('responses', 'imoveis', emails[0], 'useful');
+  assert.equal(useful.responses.length, 2);
+  assert.deepEqual(useful.pending.map(x => x.email), [emails[0]]);
+  assert.equal(useful.reused, false);
+  const repeated = store.recordResponse('responses', 'imoveis', emails[0], 'useful');
+  assert.deepEqual(repeated.pending, useful.pending);
+  assert.deepEqual(repeated.responses, useful.responses);
+  assert.equal(repeated.reused, true);
+});
+
+test('resposta inexistente, não elegível ou inválida não altera o banco', t => {
+  const { db, store } = open();
+  t.after(() => db.close());
+  draft(db, 'blocked');
+  const args = ['blocked', 'imoveis'];
+  const statusIs = status => error => error instanceof SimulationError && error.status === status;
+  assert.throws(() => store.recordResponse(...args, emails[0], 'useful'), statusIs(404));
+  store.simulate(...args);
+  for (const contact of [emails[2], emails[3], 'outsider@example.test']) {
+    assert.throws(() => store.recordResponse(...args, contact, 'useful'), statusIs(422));
+  }
+  assert.throws(() => store.recordResponse(...args, emails[0], 'qualquer'), statusIs(400));
+  assert.deepEqual(store.read(...args).responses, []);
+});
+
+test('reabrir o SQLite preserva pendência e histórico sem contaminar outro setor', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enviopro-respostas-'));
+  const file = join(dir, 'teste.sqlite3');
+  try {
+    const first = open(file);
+    let saved;
+    try {
+      draft(first.db, 'persist');
+      first.store.simulate('persist', 'imoveis');
+      saved = first.store.recordResponse('persist', 'imoveis', emails[0], 'useful');
+    } finally { first.db.close(); }
+    const second = open(file);
+    try {
+      assert.deepEqual(second.store.read('persist', 'imoveis').pending, saved.pending);
+      assert.deepEqual(second.store.read('persist', 'imoveis').responses, saved.responses);
+      assert.deepEqual(second.store.simulate('persist', 'veiculos').pending, []);
+    } finally { second.db.close(); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -40,9 +40,30 @@ export function createSimulationStore(db, sampleCsv) {
   const findRows = db.prepare('SELECT name, email, decision FROM simulation_decisions WHERE draft_id = ? AND sector = ? ORDER BY name, email');
   const insertRow = db.prepare('INSERT INTO simulation_decisions VALUES (?, ?, ?, ?, ?)');
 
+  const findResponses = db.prepare(`
+    SELECT d.name, r.email, r.kind, r.received_at
+    FROM simulation_responses AS r JOIN simulation_decisions AS d USING (draft_id, sector, email)
+    WHERE r.draft_id = ? AND r.sector = ?
+    ORDER BY r.received_at DESC, r.email, r.kind
+  `);
+  const eligible = db.prepare(`
+    SELECT 1 FROM simulation_decisions WHERE draft_id = ? AND sector = ? AND email = ? AND decision = 'simulated'
+  `);
+  const insertResponse = db.prepare(`
+    INSERT INTO simulation_responses (draft_id, sector, email, kind, received_at) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT (draft_id, sector, email, kind) DO NOTHING
+  `);
+
   function read(id, sector) {
     const row = findRun.get(id, sector);
-    return row ? { created_at: row.created_at, decisions: findRows.all(id, sector) } : null;
+    if (!row) return null;
+    const responses = findResponses.all(id, sector);
+    return {
+      created_at: row.created_at,
+      decisions: findRows.all(id, sector),
+      responses,
+      pending: responses.filter(response => response.kind === 'useful'),
+    };
   }
 
   function simulate(id, sector) {
@@ -77,5 +98,14 @@ export function createSimulationStore(db, sampleCsv) {
     }
   }
 
-  return { read, simulate };
+  function recordResponse(id, sector, email, kind) {
+    if (!sectors.has(sector)) throw new SimulationError(400, 'Escolha um setor da simulação.');
+    if (kind !== 'useful' && kind !== 'automatic') throw new SimulationError(400, 'Escolha um tipo de resposta válido.');
+    if (!findRun.get(id, sector)) throw new SimulationError(404, 'Registre a simulação antes de adicionar respostas.');
+    if (!eligible.get(id, sector, email)) throw new SimulationError(422, 'Só contatos com tentativa simulada podem responder.');
+    const { changes } = insertResponse.run(id, sector, email, kind, new Date().toISOString());
+    return { ...read(id, sector), reused: changes === 0 };
+  }
+
+  return { read, simulate, recordResponse };
 }
