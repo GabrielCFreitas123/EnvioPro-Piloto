@@ -12,14 +12,16 @@ O atalho **Roadmap** no topo do aplicativo abre esta mesma lista sem sair do edi
 - Personalizar assunto e mensagem e pré-visualizar a campanha para cada destinatário válido.
 - Salvar e reabrir campanhas como rascunho no banco local.
 - API de rascunhos disponível somente na execução local.
+- Simular um rascunho por setor na edição local, registrar as decisões no SQLite e não duplicar tentativas.
+- Simular respostas no app local: a útil entra na fila da campanha; a automática fica só no histórico.
 
 ## Em desenvolvimento
 
 - Explicar cada descarte na planilha e facilitar a correção.
-- Ligar a fila de atenção aos eventos de uma campanha simulada.
 
 ## Proposto
 
+- Tratar descadastro na simulação local.
 - Avaliar isolamento por conta antes de um piloto hospedado.
 - Envio real não faz parte desta cópia.
 
