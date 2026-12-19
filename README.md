@@ -4,16 +4,35 @@ Criei o EnvioPro como projeto individual depois que um amigo que vende consórci
 
 [**Testar o EnvioPro sem instalar**](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/app/) · Clique em **Carregar caso de exemplo**.
 
+## Veja o fluxo completo em 45 segundos
+
+[**Assistir ou baixar a demonstração da edição local (MP4, sem áudio)**](docs/enviopro-demo.mp4)
+
+A primeira campanha fictícia de Imóveis registra duas tentativas. A resposta útil da Ana entra na fila, mas o pedido de descadastro tira Ana apenas da fila ativa e dos próximos envios simulados; a resposta e as tentativas anteriores continuam no histórico.
+
+**Para reproduzir a gravação:** instale Node.js 24 e execute:
+
+```sh
+git clone --branch revisao/campanha-simulada https://github.com/GabrielCFreitas123/EnvioPro-Piloto.git
+cd EnvioPro-Piloto/app-web
+npm ci
+npm run build
+npm start
+```
+
+Abra [127.0.0.1:8787](http://127.0.0.1:8787/) e siga os [passos da edição local](app-web/#do-rascunho-à-campanha-simulada). Use `npm test` para rodar a suíte web. Esse fluxo está no [rascunho do GitHub](https://github.com/GabrielCFreitas123/EnvioPro-Piloto/pull/1); o **app público sem instalação** permite revisar e salvar rascunhos, mas não grava campanhas nem descadastros no SQLite. O piloto Python abaixo é outra forma de explorar a lógica, com banco próprio.
+
 ## O que eu fiz e por quê
 
 - **Separei contatos repetidos de inválidos.** Um e-mail repetido não precisa ser corrigido: só deve entrar uma vez. Um e-mail inválido precisa ser revisado. No exemplo, entram **4 contatos válidos**; um repetido e um inválido ficam de fora.
 - **Coloquei a revisão antes de salvar.** Um mesmo modelo produz mensagens diferentes. Alternar a prévia entre Ana e Bia ajuda a conferir se o nome e o conteúdo foram preenchidos para a pessoa certa antes de gravar o rascunho.
+- **Separei descadastro de histórico.** A tentativa original explica o que aconteceu naquele momento. O descadastro é uma regra para o futuro, gravada por endereço: vale para campanhas novas e remove o retorno pendente, sem reescrever as decisões antigas.
 
 | O que você quer ver | Onde abrir |
 | --- | --- |
 | Usar a interface React no navegador, sem instalar | [Abrir o EnvioPro](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/app/) |
 | Ver a ideia em 60 segundos | [Demo no navegador](https://gabrielcfreitas123.github.io/GabrielCFreitas123/enviopro/) |
-| Rodar a interface original de revisão e rascunhos | [App web em React e TypeScript](app-web/) |
+| Reproduzir a gravação e persistir o histórico | [App local em React, TypeScript e SQLite](app-web/) |
 | Testar a lógica de campanha e retorno | [Piloto Python + SQLite](#piloto-python--sqlite) |
 
 A vitrine online salva rascunhos apenas no navegador. A edição local do app usa Node.js e SQLite; o piloto em Python tem seu próprio banco SQLite e simula respostas e retornos. Nenhuma dessas versões envia e-mails.
@@ -76,5 +95,5 @@ A primeira suíte cobre o piloto persistente e a API local. A segunda reproduz a
 ### Próximos passos
 
 - **Entregue:** demo pública e piloto local com fila persistente, histórico e bloqueio por descadastro.
-- **Em desenvolvimento:** ligar a fila de atenção do app aos eventos simulados; as duas partes ainda rodam separadamente.
+- **Em desenvolvimento (rascunho):** edição local do app com histórico, fila de retorno por campanha e descadastro. A fila de atenção editável continua separada.
 - **Proposto:** testar a integração no aplicativo privado e, só depois, homologar um envio controlado para contatos que autorizaram.
