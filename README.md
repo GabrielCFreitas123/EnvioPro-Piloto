@@ -10,17 +10,28 @@ Criei o EnvioPro como projeto individual depois que um amigo que vende consórci
 
 A primeira campanha fictícia de Imóveis registra duas tentativas. A resposta útil da Ana entra na fila, mas o pedido de descadastro tira Ana apenas da fila ativa e dos próximos envios simulados; a resposta e as tentativas anteriores continuam no histórico.
 
-**Para reproduzir a gravação:** instale Node.js 24 e execute:
+**Para reproduzir a gravação:** use Git e Node.js 24. Em uma pasta livre, baixe o código e selecione a versão exata do vídeo antes de instalar:
 
 ```sh
 git clone --branch revisao/campanha-simulada https://github.com/GabrielCFreitas123/EnvioPro-Piloto.git
-cd EnvioPro-Piloto/app-web
+cd EnvioPro-Piloto
+git switch --detach 4f800e5a6f40d1bad242e62953e6564ba95e4c37
+cd app-web
 npm ci
+npm test
 npm run build
 npm start
 ```
 
-Abra [127.0.0.1:8787](http://127.0.0.1:8787/) e siga os [passos da edição local](app-web/#do-rascunho-à-campanha-simulada). Use `npm test` para rodar a suíte web. Esse fluxo está no [rascunho do GitHub](https://github.com/GabrielCFreitas123/EnvioPro-Piloto/pull/1); o **app público sem instalação** permite revisar e salvar rascunhos, mas não grava campanhas nem descadastros no SQLite. O piloto Python abaixo é outra forma de explorar a lógica, com banco próprio.
+Abra [127.0.0.1:8787](http://127.0.0.1:8787/) e siga os [passos da edição local](app-web/#do-rascunho-à-campanha-simulada). Confira três resultados:
+
+| Ação com dados fictícios | Resultado esperado |
+| --- | --- |
+| Registrar a campanha de Imóveis e repetir o mesmo rascunho | Ana e Bia têm duas tentativas no total, sem duplicar. |
+| Registrar resposta útil da Ana e automática da Bia | As duas ficam no histórico; só Ana aparece na fila de retorno. |
+| Descadastrar Ana e simular Imóveis em outro rascunho | Só Bia entra. Ao reabrir a primeira campanha, as duas tentativas e a resposta da Ana continuam no histórico. |
+
+Esse fluxo está no [rascunho do GitHub](https://github.com/GabrielCFreitas123/EnvioPro-Piloto/pull/1); o **app público sem instalação** permite revisar e salvar rascunhos, mas não grava campanhas nem descadastros no SQLite. O piloto Python abaixo é outra forma de explorar a lógica, com banco próprio.
 
 ## O que eu fiz e por quê
 
