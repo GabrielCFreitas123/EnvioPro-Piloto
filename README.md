@@ -10,12 +10,11 @@ Criei o EnvioPro como projeto individual depois que um amigo que vende consórci
 
 A primeira campanha fictícia de Imóveis registra duas tentativas. A resposta útil da Ana entra na fila, mas o pedido de descadastro tira Ana apenas da fila ativa e dos próximos envios simulados; a resposta e as tentativas anteriores continuam no histórico.
 
-**Para reproduzir a gravação:** use Git e Node.js 24. Em uma pasta livre, baixe o código e selecione a versão exata do vídeo antes de instalar:
+**Para executar a versão atual:** use Git e Node.js 24. Em uma pasta livre, baixe o código da branch principal e instale:
 
 ```sh
-git clone --branch revisao/campanha-simulada https://github.com/GabrielCFreitas123/EnvioPro-Piloto.git
+git clone https://github.com/GabrielCFreitas123/EnvioPro-Piloto.git
 cd EnvioPro-Piloto
-git switch --detach 4f800e5a6f40d1bad242e62953e6564ba95e4c37
 cd app-web
 npm ci
 npm test
@@ -31,7 +30,7 @@ Abra [127.0.0.1:8787](http://127.0.0.1:8787/) e siga os [passos da edição loca
 | Registrar resposta útil da Ana e automática da Bia | As duas ficam no histórico; só Ana aparece na fila de retorno. |
 | Descadastrar Ana e simular Imóveis em outro rascunho | Só Bia entra. Ao reabrir a primeira campanha, as duas tentativas e a resposta da Ana continuam no histórico. |
 
-Esse fluxo está no [rascunho do GitHub](https://github.com/GabrielCFreitas123/EnvioPro-Piloto/pull/1); o **app público sem instalação** permite revisar e salvar rascunhos, mas não grava campanhas nem descadastros no SQLite. O piloto Python abaixo é outra forma de explorar a lógica, com banco próprio.
+O fluxo local foi integrado à branch principal após a [revisão #1](https://github.com/GabrielCFreitas123/EnvioPro-Piloto/pull/1), com 30 testes passando na revisão de 22/12. O vídeo registra [uma versão anterior do mesmo fluxo](https://github.com/GabrielCFreitas123/EnvioPro-Piloto/tree/4f800e5a6f40d1bad242e62953e6564ba95e4c37). O **app público sem instalação** permite revisar e salvar rascunhos, mas não grava campanhas nem descadastros no SQLite. O piloto Python abaixo é outra forma de explorar a lógica, com banco próprio.
 
 ## O que eu fiz e por quê
 
@@ -105,6 +104,6 @@ A primeira suíte cobre o piloto persistente e a API local. A segunda reproduz a
 
 ### Próximos passos
 
-- **Entregue:** demo pública e piloto local com fila persistente, histórico e bloqueio por descadastro.
-- **Em desenvolvimento (rascunho):** edição local do app com histórico, fila de retorno por campanha e descadastro. A fila de atenção editável continua separada.
-- **Proposto:** testar a integração no aplicativo privado e, só depois, homologar um envio controlado para contatos que autorizaram.
+- **Entregue:** demo pública, piloto Python com fila persistente e edição local React/Node com histórico, fila de retorno por campanha e descadastro. A fila de atenção editável continua separada.
+- **Em desenvolvimento:** nenhuma nova funcionalidade iniciada após esta integração.
+- **Proposto:** melhorar a explicação dos descartes na importação, avaliar isolamento por conta e revisar as condições de um piloto controlado com consentimento. Nenhuma destas versões envia e-mails.

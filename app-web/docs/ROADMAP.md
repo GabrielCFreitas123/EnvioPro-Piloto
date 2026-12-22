@@ -15,10 +15,11 @@ O atalho **Roadmap** no topo do aplicativo abre esta mesma lista sem sair do edi
 - Simular um rascunho por setor na edição local, registrar as decisões no SQLite e não duplicar tentativas.
 - Simular respostas no app local: a útil entra na fila da campanha; a automática fica só no histórico.
 - Na edição local, registrar descadastro, retirar o retorno pendente e excluir o contato de campanhas novas sem apagar o histórico.
+- Revisão da simulação local integrada à branch principal, com testes de persistência e descadastro entre campanhas.
 
 ## Em desenvolvimento
 
-- Revisar o fluxo local de ponta a ponta e seus testes antes de integrar esta versão à principal.
+- Nenhuma nova funcionalidade iniciada após esta integração.
 
 ## Proposto
 
