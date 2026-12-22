@@ -10,16 +10,19 @@ O atalho **Roadmap** no topo do aplicativo abre esta mesma lista sem sair do edi
 
 - Importar CSV ou XLSX, conferir colunas e separar contatos válidos, repetidos e inválidos.
 - Personalizar assunto e mensagem e pré-visualizar a campanha para cada destinatário válido.
-- Salvar e reabrir campanhas como rascunho no banco local.
+- Salvar e reabrir rascunhos no SQLite local; a vitrine usa apenas o armazenamento deste navegador.
 - API de rascunhos disponível somente na execução local.
+- Simular um rascunho por setor na edição local, registrar as decisões no SQLite e não duplicar tentativas.
+- Simular respostas no app local: a útil entra na fila da campanha; a automática fica só no histórico.
+- Na edição local, registrar descadastro, retirar o retorno pendente e excluir o contato de campanhas novas sem apagar o histórico.
 
 ## Em desenvolvimento
 
-- Explicar cada descarte na planilha e facilitar a correção.
-- Ligar a fila de atenção aos eventos de uma campanha simulada.
+- Revisar o fluxo local de ponta a ponta e seus testes antes de integrar esta versão à principal.
 
 ## Proposto
 
+- Explicar cada descarte na planilha e facilitar a correção.
 - Avaliar isolamento por conta antes de um piloto hospedado.
 - Envio real não faz parte desta cópia.
 

@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Download,
 } from 'lucide-react';
+import { CampaignSimulation } from '@/components/campaign-simulation';
 import { AttentionPanel } from '@/components/attention-panel';
 import { RoadmapMenu } from '@/components/roadmap-menu';
 import { Button } from '@/components/ui/button';
@@ -243,13 +244,11 @@ export default function Home() {
             </div>
           </div>
         </section>
-        {isPortfolio && (
-          <section className="portfolio-starter" aria-label="Começar por um exemplo">
-            <div><strong>Experimente com um caso fictício</strong>
-              <p>Carregue uma campanha de consórcio, revise as prévias e salve o rascunho neste navegador.</p></div>
-            <Button disabled={busy} onClick={() => void loadExample()}>Carregar caso de exemplo</Button>
-          </section>
-        )}
+        <section className="portfolio-starter" aria-label="Começar por um exemplo">
+          <div><strong>Experimente com um caso fictício</strong>
+            <p>{isPortfolio ? 'Carregue uma campanha de consórcio, revise as prévias e salve o rascunho neste navegador.' : 'Carregue a planilha fictícia, revise e salve para simular uma campanha por setor.'}</p></div>
+          <Button disabled={busy} onClick={() => void loadExample()}>Carregar caso de exemplo</Button>
+        </section>
         <AttentionPanel contacts={valid} />
         <ol className="steps" aria-label="Etapas da campanha">
           <li aria-current={!valid.length ? 'step' : undefined}>
@@ -532,6 +531,7 @@ export default function Home() {
             <p>Nenhuma campanha salva ainda.</p>
           )}
         </section>
+        {!isPortfolio && <CampaignSimulation drafts={campaigns} />}
         <footer>
           EnvioPro <span>Seus contatos. Sua mensagem. Tudo em um lugar.</span>
         </footer>
