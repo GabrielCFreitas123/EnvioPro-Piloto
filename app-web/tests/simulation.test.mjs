@@ -188,6 +188,34 @@ test('descadastro é único e exclui o contato só de campanhas novas', t => {
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulation_opt_out_exclusions').get().n, 1);
 });
 
+test('descadastro global limpa retornos de várias campanhas e mantém o histórico', t => {
+  const { db, store } = open();
+  t.after(() => db.close());
+  for (const id of ['primeira', 'segunda']) {
+    draft(db, id);
+    store.simulate(id, 'imoveis');
+    assert.equal(store.recordResponse(id, 'imoveis', emails[0], 'useful').pending.length, 1);
+  }
+  draft(db, 'anterior-sem-resposta');
+  store.simulate('anterior-sem-resposta', 'imoveis');
+  store.recordOptOut('segunda', 'imoveis', emails[0]);
+  for (const id of ['primeira', 'segunda']) {
+    const result = store.read(id, 'imoveis');
+    assert.deepEqual(result.pending, []);
+    assert.equal(result.responses.length, 1);
+    assert.equal(result.decisions.filter(row => row.decision === 'simulated').length, 2);
+  }
+  // Uma resposta histórica tardia não pode reativar a fila.
+  const late = store.recordResponse('anterior-sem-resposta', 'imoveis', emails[0], 'useful');
+  assert.equal(late.responses.length, 1);
+  assert.deepEqual(late.pending, []);
+  draft(db, 'terceira');
+  const next = store.simulate('terceira', 'imoveis');
+  assert.equal(next.decisions.find(row => row.email === emails[0]).decision, 'opted_out');
+  assert.equal(next.decisions.filter(row => row.decision === 'simulated').length, 1);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+});
+
 test('só um contato fictício com tentativa simulada pode registrar descadastro', t => {
   const { db, store } = open();
   t.after(() => db.close());
