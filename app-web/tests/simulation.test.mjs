@@ -51,6 +51,33 @@ test('repetir a campanha conserva o histórico e não duplica o registro', t => 
   ), /UNIQUE/);
 });
 
+test('falha no meio da campanha desfaz gravações parciais e permite tentar novamente', t => {
+  const { db, store } = open();
+  t.after(() => db.close());
+  draft(db, 'retry');
+  // Falha na segunda linha, depois de a campanha e a primeira decisão serem inseridas.
+  db.exec(`
+    CREATE TEMP TRIGGER fail_second_decision
+    BEFORE INSERT ON simulation_decisions
+    WHEN NEW.email = 'bia@example.test'
+    BEGIN
+      SELECT RAISE(ABORT, 'falha simulada na gravação');
+    END;
+  `);
+  assert.throws(() => store.simulate('retry', 'imoveis'), /falha simulada na gravação/);
+  assert.equal(store.read('retry', 'imoveis'), null);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulated_campaigns').get().n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulation_decisions').get().n, 0);
+
+  db.exec('DROP TRIGGER fail_second_decision');
+  const recovered = store.simulate('retry', 'imoveis');
+  assert.equal(recovered.reused, false);
+  assert.equal(recovered.decisions.length, 4);
+  assert.equal(recovered.decisions.filter(row => row.decision === 'simulated').length, 2);
+  assert.deepEqual(store.simulate('retry', 'imoveis').decisions, recovered.decisions);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM simulation_decisions').get().n, 4);
+});
+
 test('o histórico é recuperado ao reabrir o banco e outro setor é independente', () => {
   const dir = mkdtempSync(join(tmpdir(), 'enviopro-teste-'));
   const file = join(dir, 'teste.sqlite3');
