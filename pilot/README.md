@@ -83,3 +83,12 @@ Ao terminar, execute `db.close()` e `exit()`. As consultas não alteram o banco.
 
 Os três resultados foram conferidos em 22/12/2026 após executar as ações pela API do servidor local com uma base temporária fictícia. Os quatro testes de `python -m unittest pilot.test_pilot -v` também passaram. Consulte a [implementação das regras](service.py), os [testes](test_pilot.py) e o [README principal](../README.md).
 
+### Teste automatizado do relatório
+
+A partir da revisão de 24/12/2026, o teste `test_read_only_sql_guide` reproduz estas três consultas em um SQLite temporário. Também confirma que a conexão de leitura não consegue apagar tentativas, e que concluir e reabrir o retorno da Ana atualiza a consulta de pendências sem alterar as três tentativas registradas. Uma escrita rejeitada pode deixar uma transação aberta: o teste usa `rollback()` antes de voltar a consultar.
+
+```sh
+python -m unittest pilot.test_pilot.PilotTest.test_read_only_sql_guide -v
+```
+
+Este cenário usa o piloto Python (Bia pede descadastro). Na edição local React/Node, Ana pede descadastro em um banco independente. Os resultados não devem ser misturados.

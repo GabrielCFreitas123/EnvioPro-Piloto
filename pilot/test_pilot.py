@@ -1,8 +1,10 @@
 import http.client
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from pilot.server import create_server
@@ -47,6 +49,36 @@ class PilotTest(unittest.TestCase):
         self.assertNotIn('Bia Exemplo', s['history'][-1])
         self.assertEqual(self.pilot.apply('second'), s)
         self.assertEqual(Pilot(self.path).state(), s)
+
+    def test_read_only_sql_guide(self):
+        """Reproduz as três consultas documentadas em pilot/README.md."""
+        self.reviewed()
+        for action in ('campaign', 'campaign', 'reply', 'unsubscribe', 'second', 'second'):
+            self.pilot.apply(action)
+
+        # Uma conexão independente, como a usada por quem consulta o relatório.
+        with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro', uri=True)) as db:
+            self.assertEqual(db.execute(
+                'SELECT campaign, COUNT(*) AS tentativas FROM attempts '
+                'GROUP BY campaign ORDER BY campaign'
+            ).fetchall(), [(1, 2), (2, 1)])
+            self.assertEqual(db.execute(
+                'SELECT a.campaign, a.email FROM attempts AS a '
+                'JOIN blocked AS b ON b.email = a.email ORDER BY a.campaign, a.email'
+            ).fetchall(), [(1, 'bia@example.test')])
+            pending_sql = 'SELECT email FROM followups WHERE complete = 0 ORDER BY email'
+            self.assertEqual(db.execute(pending_sql).fetchall(), [('ana@example.test',)])
+            with self.assertRaisesRegex(sqlite3.OperationalError, "readonly"):
+                db.execute('DELETE FROM attempts')
+            # Uma tentativa de escrita rejeitada pode abrir uma transação.
+            db.rollback()
+
+            # O relatório acompanha mudanças persistidas sem alterar o histórico.
+            self.pilot.apply('complete')
+            self.assertEqual(db.execute(pending_sql).fetchall(), [])
+            self.pilot.apply('reopen')
+            self.assertEqual(db.execute(pending_sql).fetchall(), [('ana@example.test',)])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM attempts').fetchone(), (3,))
 
     def test_followup_reopen_and_reset(self):
         self.reviewed()
