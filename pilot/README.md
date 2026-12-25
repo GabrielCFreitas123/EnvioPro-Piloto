@@ -26,6 +26,31 @@ import sqlite3
 db = sqlite3.connect("file:pilot/consulta-sql.sqlite3?mode=ro", uri=True)
 ```
 
+## Antes da campanha: por que cada contato entra ou fica de fora?
+
+Na [planilha fictícia](../public/modelo-enviopro-consorcio.csv), o piloto distingue a qualidade do endereço, a autorização e o setor escolhido:
+
+| Linha | Status da importação | Decisão na primeira campanha de Imóveis |
+| --- | --- | --- |
+| Ana | Válido | Incluída: autorização fictícia e setor compatível |
+| Bia | Válido | Incluída: autorização fictícia e setor compatível |
+| Caio | Válido | Excluído: sem autorização |
+| Dani | Válido | Excluída desta campanha: setor Veículos |
+| Ana Repetida | Repetido | Excluída: mesmo endereço após normalização |
+| Endereço Inválido | Inválido | Excluído: formato inválido |
+
+São quatro endereços válidos, mas apenas dois elegíveis em Imóveis. Selecionar Veículos mantém os quatro válidos e deixa somente Dani elegível. Mudar de setor exige confirmar a revisão novamente antes de simular a campanha.
+
+O importador converte o endereço para minúsculas antes de verificar duplicatas. O piloto guarda os endereços já vistos em um conjunto Python (`set`), e usa o setor, o status e a autorização para escolher os elegíveis. Um endereço válido não prova consentimento nem garante entrega.
+
+O teste `test_import_decisions_and_sector` verifica os seis motivos/status, a normalização, a mudança de setor e a única tentativa de Veículos gravada no SQLite. Execute na raiz:
+
+```sh
+python -m unittest pilot.test_pilot.PilotTest.test_import_decisions_and_sector -v
+```
+
+A tabela descreve o piloto Python com a planilha fixa, não a interface pública de rascunhos. Nenhum contato real é usado.
+
 ## 1. Quantas tentativas houve por campanha?
 
 ```sql

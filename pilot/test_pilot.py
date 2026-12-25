@@ -50,6 +50,39 @@ class PilotTest(unittest.TestCase):
         self.assertEqual(self.pilot.apply('second'), s)
         self.assertEqual(Pilot(self.path).state(), s)
 
+    def test_import_decisions_and_sector(self):
+        """Um endereço válido não é necessariamente elegível para a campanha."""
+        s = self.reviewed()
+        self.assertEqual(
+            [(c['name'], c['status'], c['reason']) for c in s['contacts']],
+            [
+                ('Ana Exemplo', 'Válido', 'Autorização fictícia'),
+                ('Bia Exemplo', 'Válido', 'Autorização fictícia'),
+                ('Caio Exemplo', 'Válido', 'Sem autorização'),
+                ('Dani Exemplo', 'Válido', 'Autorização fictícia'),
+                ('Ana Repetida', 'Repetido', 'E-mail duplicado'),
+                ('Endereço Inválido', 'Inválido', 'Formato inválido'),
+            ],
+        )
+        self.assertEqual(s['contacts'][0]['email'], s['contacts'][4]['email'])
+        self.assertEqual(s['metrics']['valid'], 4)
+        self.assertEqual(s['metrics']['eligible'], 2)
+
+        # Mudar o setor não altera a qualidade da planilha, mas exige nova revisão.
+        s = self.pilot.apply('sector', 'Veículos')
+        self.assertEqual(s['metrics']['valid'], 4)
+        self.assertEqual(s['metrics']['eligible'], 1)
+        self.assertFalse(s['reviewed'])
+        with self.assertRaises(InvalidAction):
+            self.pilot.apply('campaign')
+
+        self.pilot.apply('review')
+        self.pilot.apply('campaign')
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute(
+                'SELECT campaign, email FROM attempts ORDER BY campaign, email'
+            ).fetchall(), [(1, 'dani@example.test')])
+
     def test_read_only_sql_guide(self):
         """Reproduz as três consultas documentadas em pilot/README.md."""
         self.reviewed()
