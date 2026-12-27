@@ -83,6 +83,37 @@ class PilotTest(unittest.TestCase):
                 'SELECT campaign, email FROM attempts ORDER BY campaign, email'
             ).fetchall(), [(1, 'dani@example.test')])
 
+    def test_campaign_rollback_on_second_insert(self):
+        """Uma falha na segunda gravação não deve deixar campanha parcial."""
+        before = self.reviewed()
+        # A falha é provocada apenas no SQLite temporário deste teste.
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("""
+                CREATE TRIGGER simulate_failure BEFORE INSERT ON attempts
+                WHEN NEW.email = 'bia@example.test'
+                BEGIN
+                    SELECT RAISE(ABORT, 'falha simulada');
+                END
+            """)
+
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'falha simulada'):
+            self.pilot.apply('campaign')
+
+        # Nem tentativas nem histórico da campanha sobrevivem ao rollback.
+        self.assertEqual(Pilot(self.path).state(), before)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM attempts').fetchone(), (0,))
+            db.execute('DROP TRIGGER simulate_failure')
+
+        # Corrigida a falha, uma nova execução grava as duas tentativas.
+        retry = self.pilot.apply('campaign')
+        self.assertEqual(retry['metrics']['attempts'], 2)
+        self.assertEqual(self.pilot.apply('campaign'), retry)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute(
+                'SELECT campaign, email FROM attempts ORDER BY campaign, email'
+            ).fetchall(), [(1, 'ana@example.test'), (1, 'bia@example.test')])
+
     def test_read_only_sql_guide(self):
         """Reproduz as três consultas documentadas em pilot/README.md."""
         self.reviewed()
