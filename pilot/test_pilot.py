@@ -205,5 +205,66 @@ class ApiTest(unittest.TestCase):
                 thread.join(timeout=3)
 
 
+    def test_rejected_http_actions_preserve_reviewed_campaign(self):
+        """A API rejeita pedidos inválidos sem alterar a campanha fictícia revisada."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'rejected.sqlite3'
+            with create_server(0, path) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    port = server.server_port
+                    base = f'http://127.0.0.1:{port}'
+                    json_headers = {'Content-Type': 'application/json', 'Origin': base}
+
+                    def req(method, route, body=None, headers=None):
+                        conn = http.client.HTTPConnection('127.0.0.1', port, timeout=3)
+                        try:
+                            conn.request(method, route, body, headers or {})
+                            response = conn.getresponse()
+                            return response.status, json.loads(response.read())
+                        finally:
+                            conn.close()
+
+                    for payload in (
+                        {'action': 'load'},
+                        {'action': 'sector', 'sector': 'Imóveis'},
+                        {'action': 'review'},
+                    ):
+                        self.assertEqual(
+                            req('POST', '/api/action', json.dumps(payload), json_headers)[0],
+                            200,
+                        )
+                    status, before = req('GET', '/api/state')
+                    self.assertEqual(status, 200)
+                    self.assertTrue(before['reviewed'])
+                    self.assertEqual(before['metrics']['attempts'], 0)
+
+                    campaign = '{"action":"campaign"}'
+                    invalid_requests = [
+                        ('host externo', campaign, dict(json_headers, Host='example.test'), 403),
+                        ('origem externa', campaign, dict(json_headers, Origin='http://example.test'), 403),
+                        ('contexto cross-site', campaign, dict(json_headers, **{'Sec-Fetch-Site': 'cross-site'}), 403),
+                        ('JSON incompleto', '{"action":', json_headers, 400),
+                        ('campo extra', '{"action":"campaign","email":"ana@example.test"}', json_headers, 400),
+                        ('corpo acima do limite', campaign + ' ' * 512, json_headers, 400),
+                    ]
+                    for name, body, headers, expected in invalid_requests:
+                        with self.subTest(case=name):
+                            status, result = req('POST', '/api/action', body, headers)
+                            self.assertEqual(status, expected)
+                            self.assertIn('error', result)
+                            self.assertEqual(req('GET', '/api/state'), (200, before))
+
+                    # A rejeição não bloqueia o uso legítimo da demonstração local.
+                    status, after = req('POST', '/api/action', campaign, json_headers)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(after['metrics']['attempts'], 2)
+                    self.assertEqual(Pilot(path).state(), after)
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=3)
+
+
 if __name__=='__main__':
     unittest.main()
