@@ -266,5 +266,83 @@ class ApiTest(unittest.TestCase):
                     thread.join(timeout=3)
 
 
+    def test_followup_survives_http_server_restart(self):
+        """O estado da fila é recuperado do SQLite após reiniciar a API local."""
+        from contextlib import contextmanager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'restart.sqlite3'
+
+            @contextmanager
+            def running_api():
+                with create_server(0, path) as server:
+                    thread = threading.Thread(target=server.serve_forever, daemon=True)
+                    thread.start()
+                    port = server.server_port
+
+                    def req(action=None, **fields):
+                        conn = http.client.HTTPConnection('127.0.0.1', port, timeout=3)
+                        try:
+                            if action is None:
+                                conn.request('GET', '/api/state')
+                            else:
+                                conn.request(
+                                    'POST', '/api/action',
+                                    json.dumps(dict(action=action, **fields)),
+                                    {'Content-Type': 'application/json',
+                                     'Origin': f'http://127.0.0.1:{port}'},
+                                )
+                            response = conn.getresponse()
+                            self.assertEqual(response.status, 200)
+                            return json.loads(response.read())
+                        finally:
+                            conn.close()
+
+                    try:
+                        yield req
+                    finally:
+                        server.shutdown()
+                        thread.join(timeout=3)
+
+            with running_api() as req:
+                req('load')
+                req('sector', sector='Imóveis')
+                req('review')
+                req('campaign')
+                pending = req('reply')
+                self.assertEqual([p['email'] for p in pending['pending']], ['ana@example.test'])
+                self.assertEqual(pending['metrics']['attempts'], 2)
+
+            # Uma nova instância do servidor usa o mesmo arquivo, não a memória anterior.
+            with running_api() as req:
+                self.assertEqual(req(), pending)
+                completed = req('complete')
+                self.assertEqual(completed['pending'], [])
+                self.assertEqual(completed['completed'], pending['pending'])
+                self.assertEqual(completed['metrics']['returns'], 0)
+                self.assertEqual(req('reply'), completed)
+                self.assertEqual(req('complete'), completed)
+
+            with running_api() as req:
+                self.assertEqual(req(), completed)
+                reopened = req('reopen')
+                self.assertEqual(reopened['pending'], pending['pending'])
+                self.assertEqual(reopened['completed'], [])
+                self.assertEqual(reopened['metrics'], pending['metrics'])
+                self.assertEqual(reopened['history'][:-2], pending['history'])
+                self.assertEqual(req('reopen'), reopened)
+
+            with running_api() as req:
+                self.assertEqual(req(), reopened)
+                self.assertEqual(req('reply'), reopened)
+            with closing(sqlite3.connect(path)) as db:
+                self.assertEqual(db.execute(
+                    'SELECT email, complete FROM followups ORDER BY email'
+                ).fetchall(), [('ana@example.test', 0)])
+                self.assertEqual(db.execute(
+                    'SELECT COUNT(*) FROM attempts'
+                ).fetchone(), (2,))
+
+
 if __name__=='__main__':
     unittest.main()
