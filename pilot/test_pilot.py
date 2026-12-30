@@ -344,5 +344,80 @@ class ApiTest(unittest.TestCase):
                 ).fetchone(), (2,))
 
 
+    def test_concurrent_campaign_and_reply_are_idempotent(self):
+        """Dois pedidos simultâneos não duplicam tentativas, eventos ou retornos."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'concurrent.sqlite3'
+            with create_server(0, path) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                port = server.server_port
+
+                def req(action=None, **fields):
+                    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+                    try:
+                        if action is None:
+                            conn.request('GET', '/api/state')
+                        else:
+                            conn.request(
+                                'POST', '/api/action',
+                                json.dumps(dict(action=action, **fields)),
+                                {'Content-Type': 'application/json',
+                                 'Origin': f'http://127.0.0.1:{port}'},
+                            )
+                        response = conn.getresponse()
+                        self.assertEqual(response.status, 200)
+                        return json.loads(response.read())
+                    finally:
+                        conn.close()
+
+                def simultaneous(action):
+                    start = threading.Barrier(2)
+
+                    def worker():
+                        start.wait(timeout=5)
+                        return req(action)
+
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        first, second = (pool.submit(worker) for _ in range(2))
+                        return first.result(), second.result()
+
+                try:
+                    req('load')
+                    req('sector', sector='Imóveis')
+                    before = req('review')
+
+                    # Dois clientes HTTP pedem a mesma campanha fictícia.
+                    first, second = simultaneous('campaign')
+                    self.assertEqual(first, second)
+                    self.assertEqual(first['metrics']['attempts'], 2)
+                    self.assertEqual(len(first['history']), len(before['history']) + 1)
+                    self.assertEqual(req(), first)
+
+                    # Duas notificações da mesma resposta só geram um retorno.
+                    first, second = simultaneous('reply')
+                    self.assertEqual(first, second)
+                    self.assertEqual([p['email'] for p in first['pending']], ['ana@example.test'])
+                    self.assertEqual(first['metrics']['attempts'], 2)
+                    self.assertEqual(len(first['history']), len(before['history']) + 3)
+                    self.assertEqual(req(), first)
+
+                    with closing(sqlite3.connect(path)) as db:
+                        self.assertEqual(db.execute(
+                            'SELECT campaign, email FROM attempts ORDER BY campaign, email'
+                        ).fetchall(), [(1, 'ana@example.test'), (1, 'bia@example.test')])
+                        self.assertEqual(db.execute(
+                            'SELECT id FROM events ORDER BY id'
+                        ).fetchall(), [('ana-util',), ('bia-auto',)])
+                        self.assertEqual(db.execute(
+                            'SELECT email, complete FROM followups'
+                        ).fetchall(), [('ana@example.test', 0)])
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=3)
+
+
 if __name__=='__main__':
     unittest.main()
