@@ -114,6 +114,39 @@ class PilotTest(unittest.TestCase):
                 'SELECT campaign, email FROM attempts ORDER BY campaign, email'
             ).fetchall(), [(1, 'ana@example.test'), (1, 'bia@example.test')])
 
+    def test_reply_rollback_and_retry_when_followup_fails(self):
+        """Uma resposta útil não pode ficar registrada sem o retorno de Ana."""
+        self.reviewed()
+        before = self.pilot.apply('campaign')
+
+        # Só no banco temporário: simula a falha entre os eventos e a fila.
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("""
+                CREATE TRIGGER fail_followup BEFORE INSERT ON followups
+                BEGIN
+                    SELECT RAISE(ABORT, 'falha na fila');
+                END
+            """)
+
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'falha na fila'):
+            self.pilot.apply('reply')
+
+        # Se ana-util sobrevivesse, o piloto ignoraria a nova tentativa.
+        self.assertEqual(Pilot(self.path).state(), before)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            self.assertEqual(db.execute('SELECT id FROM events').fetchall(), [])
+            self.assertEqual(db.execute('SELECT email FROM followups').fetchall(), [])
+            db.execute('DROP TRIGGER fail_followup')
+
+        retry = self.pilot.apply('reply')
+        self.assertEqual([p['email'] for p in retry['pending']], ['ana@example.test'])
+        self.assertEqual(len(retry['history']), len(before['history']) + 2)
+        self.assertEqual(Pilot(self.path).apply('reply'), retry)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute(
+                'SELECT id FROM events ORDER BY id'
+            ).fetchall(), [('ana-util',), ('bia-auto',)])
+
     def test_read_only_sql_guide(self):
         """Reproduz as três consultas documentadas em pilot/README.md."""
         self.reviewed()
